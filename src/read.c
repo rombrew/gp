@@ -2905,12 +2905,6 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rd->bind_N < 0) {
-
-						sprintf(msg_tbuf, "no dataset selected");
-						break;
-					}
-
 					if (rc == 0) {
 
 						failed = 0;
