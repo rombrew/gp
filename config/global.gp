@@ -110,6 +110,10 @@ shortfilename 1
 #
 fastdraw 200
 
+# Define horizontal physical dimension of the screenshot (in millimeters).
+#
+papersize 120
+
 # Interpolation method of resample operation (0 = "nearest", 1 = "linear").
 #
 interpolation 1
