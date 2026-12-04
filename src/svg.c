@@ -43,6 +43,8 @@ svg_t *svgOpenNew(const char *file, int width, int height, int paper)
 		return NULL;
 	}
 
+	setvbuf(g->fd, NULL, _IOFBF, 1048576);
+
 	fprintf(g->fd, "<svg xmlns=\"http://www.w3.org/2000/svg\" "
 			"width=\"%dmm\" height=\"%dmm\" "
 			"viewBox=\"0 0 %d %d\"><g>\n",

@@ -19,7 +19,7 @@
 #ifndef _H_DIRENT_
 #define _H_DIRENT_
 
-#define DIRENT_PATH_MAX			272
+#define DIRENT_PATH_MAX			4096
 
 #ifdef _WINDOWS
 #define DIRSEP 			"\\"

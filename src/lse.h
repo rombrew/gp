@@ -111,15 +111,15 @@ typedef struct {
 	 * */
 	lse_upper_t	rm[LSE_CASCADE_MAX];
 
-	/* LS solution \b is a column-major matrix.
+	/* LS Solution \b is a column-major matrix.
 	 * */
 	lse_row_t	sol;
 
-	/* Standard deviation of \z row-vector.
+	/* STandard Deviation of \z row-vector.
 	 * */
 	lse_row_t	std;
 
-	/* Extremal singular values of \RX.
+	/* Extremal Singular Values of \RX.
 	 * */
 	struct {
 
@@ -149,8 +149,8 @@ int lse_getsize(int n_cascades, int n_full);
  * */
 void lse_construct(lse_t *ls, int n_cascades, int n_len_of_x, int n_len_of_z);
 
-/* The function indicates the LSE instance that you will not calculate the
- * standard deviation. This allows QR updates to be made faster.
+/* The function enables the contract which means you will not be calculating
+ * the standard deviation. This allows QR updates to be made faster.
  * */
 void lse_nostd(lse_t *ls);
 
@@ -179,9 +179,14 @@ void lse_merge(lse_t *ls, lse_t *lb);
  * */
 void lse_solve(lse_t *ls);
 
-/* The function calculates standard deviation of \z.
+/* The function calculates standard deviation (STD) of \z.
  * */
 void lse_std(lse_t *ls);
+
+/* The function calculates STD of \x by transforming STD of \z using the
+ * reciprocal of \RX. The result is written in place of \b to save memory.
+ * */
+void lse_backstd(lse_t *ls);
 
 /* The function estimates the approximate largest and smallest singular values
  * of \RX in \n_approx iterations. A rather computationally heavy function if
@@ -192,7 +197,7 @@ void lse_std(lse_t *ls);
  * empty cascades of \rm as temporal storage.
  *
  * */
-void lse_esv(lse_t *ls, int n_approx);
+void lse_qrsvd(lse_t *ls, int n_approx);
 
 #endif /* _H_LSE_ */
 

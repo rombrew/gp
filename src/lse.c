@@ -21,7 +21,7 @@
 #include "lse.h"
 
 #if LSE_FAST_GIVENS != 0
-/* Define the maixmal allowed scale of the fast transformation. The input data
+/* Define the maximal allowed scale of the fast transformation. The input data
  * range is reduced by this number. Large number allows us to do scaling rarely.
  * */
 #define LSE_DMAX 		((lse_float_t) 1048576)
@@ -604,7 +604,66 @@ void lse_std(lse_t *ls)
 	}
 }
 
-void lse_esv(lse_t *ls, int n_approx)
+void lse_backstd(lse_t *ls)
+{
+	lse_upper_t	*rm = LSE_RM_TOP(ls);
+
+	lse_float_t	*bak = ls->sol.m;
+	lse_float_t	*std = ls->std.m;
+
+	lse_float_t	*m, u, qsum;
+
+#if LSE_FAST_GIVENS != 0
+	lse_float_t	*d = rm->d;
+#endif /* LSE_FAST_GIVENS */
+
+	int		n, i, j;
+
+	lse_qrfinal(ls);
+
+	/* We calculate back STD through reciprocal of \RX.
+	 * */
+	for (n = ls->n_len_of_x - 1; n >= 0; --n) {
+
+		m = rm->m + n * rm->len - n * (n + 1) / 2;
+
+#if LSE_FAST_GIVENS != 0
+		bak[n] = lse_sqrtf(d[n]) / m[n];
+#else /* LSE_FAST_GIVENS */
+		bak[n] = (lse_float_t) 1 / m[n];
+#endif
+
+		qsum = bak[n] * bak[n];
+
+		m += n - rm->len;
+
+		for (i = n - 1; i >= 0; --i) {
+
+			u = (lse_float_t) 0;
+
+			for (j = i + 1; j < n + 1; ++j)
+				u += bak[j] * m[j];
+
+			bak[i] = - u / m[i];
+			qsum += bak[i] * bak[i];
+
+			m += i - rm->len;
+		}
+
+		u = lse_sqrtf(qsum);
+
+		m = bak;
+
+		for (i = 0; i < ls->n_len_of_z; ++i) {
+
+			m[n] = u * std[i];
+
+			m += ls->n_len_of_x;
+		}
+	}
+}
+
+void lse_qrsvd(lse_t *ls, int n_approx)
 {
 	lse_upper_t	um, im, *rm = LSE_RM_TOP(ls);
 	lse_float_t	*m, u;
@@ -613,7 +672,11 @@ void lse_esv(lse_t *ls, int n_approx)
 
 	lse_qrfinal(ls);
 
-	len = ls->n_len_of_x * (ls->n_len_of_x + 1) + ls->n_len_of_x * 3;
+	len = ls->n_len_of_x * (ls->n_len_of_x + 1)
+#if LSE_FAST_GIVENS != 0
+		+ ls->n_len_of_x * 2
+#endif /* LSE_FAST_GIVENS */
+		+ ls->n_len_of_x;
 
 	if (ls->rm[0].m + len <= rm->m) {
 
@@ -624,7 +687,7 @@ void lse_esv(lse_t *ls, int n_approx)
 	}
 	else {
 		/* WARNING: We allocate temporal \um matrices in tail
-		 * of LSE memory instead of \b and so on.
+		 * of LSE structure instead of \b and so on.
 		 * */
 		m = ls->sol.m;
 	}
@@ -665,7 +728,7 @@ void lse_esv(lse_t *ls, int n_approx)
 
 	for (i = 1; i < n_approx; ++i) {
 
-		/* Swap the matrices content.
+		/* Swap the matrices by links.
 		 * */
 		{ lse_upper_t qm = um; um = im; im = qm; }
 

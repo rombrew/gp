@@ -26,6 +26,9 @@
 #include "draw.h"
 #include "scheme.h"
 
+char *l_strcpy(char *d, const char *s, int l);
+char *l_strcat(char *d, const char *s, int l);
+
 const char *utf8_go_next(const char *s)
 {
 	if (*s != 0) {
@@ -264,7 +267,7 @@ void editRaise(edit_t *ed, int id, const char *title, const char *text, int sx, 
 	ed->box_X = ed->cur_X;
 	ed->box_Y = ed->cur_Y;
 
-	strcpy(ed->text, text);
+	l_strcpy(ed->text, text, EDIT_STRING_MAX);
 
 	ed->text_cur = ed->text + strlen(ed->text);
 	ed->list_fmt = "";
@@ -439,7 +442,7 @@ void editEvent(edit_t *ed, int evno, int ex, int ey)
 
 void editEventText(edit_t *ed, const char *tx)
 {
-	if (strlen(ed->text) < EDIT_TEXT_SIZE) {
+	if (strlen(ed->text) + strlen(tx) < EDIT_TEXT_SIZE) {
 
 		ed->text_cur = utf8_insert_prev(ed->text_cur, tx);
 		editBuild(ed, 1);

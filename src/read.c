@@ -35,7 +35,7 @@
 #include "plot.h"
 #include "read.h"
 
-char *stoi(const markup_t *mk, int *x, char *s)
+char *l_stoi(const markup_t *mk, int *x, char *s)
 {
 	int		n, d, i;
 
@@ -64,7 +64,7 @@ char *stoi(const markup_t *mk, int *x, char *s)
 	return s;
 }
 
-char *htoi(const markup_t *mk, int *x, char *s)
+char *l_htoi(const markup_t *mk, int *x, char *s)
 {
 	int		i, d, h;
 
@@ -96,7 +96,7 @@ char *htoi(const markup_t *mk, int *x, char *s)
 	return s;
 }
 
-char *otoi(const markup_t *mk, int *x, char *s)
+char *l_otoi(const markup_t *mk, int *x, char *s)
 {
 	int		i, d, h;
 
@@ -124,7 +124,7 @@ char *otoi(const markup_t *mk, int *x, char *s)
 	return s;
 }
 
-char *stod(const markup_t *mk, double *x, char *s)
+char *l_stod(const markup_t *mk, double *x, char *s)
 {
 	int		n, d, v, e;
 	double		f;
@@ -166,7 +166,7 @@ char *stod(const markup_t *mk, double *x, char *s)
 	else if (*s == 'T') { v += 12; s++; }
 	else if (*s == 'e' || *s == 'E') {
 
-		s = stoi(mk, &e, s + 1);
+		s = l_stoi(mk, &e, s + 1);
 
 		if (s != NULL) { v += e; }
 		else { return NULL; }
@@ -181,6 +181,50 @@ char *stod(const markup_t *mk, double *x, char *s)
 		*x = f;
 	}
 	else { return NULL; }
+
+	return s;
+}
+
+char *l_strcpy(char *d, const char *s, int len)
+{
+	int		l = 1;
+
+	do {
+		if (l >= len) {
+
+			*d = 0;
+			break;
+		}
+
+		if ((*d = *s) == 0)
+			break;
+
+		++d;
+		++s;
+		++l;
+	}
+	while (1);
+
+	return d;
+}
+
+char *l_strcat(char *d, const char *s, int len)
+{
+	int		l = (int) strlen(d);
+
+	return l_strcpy(d + l, s, len - l);
+}
+
+char *l_strsep(char **gp, const char *sep)
+{
+	char		*p, *s = *gp;
+
+	p = s + strcspn(s, sep);
+
+	if (*p != 0)
+		*p++ = 0;
+
+	*gp = p;
 
 	return s;
 }
@@ -205,10 +249,11 @@ read_t *readAlloc(draw_t *dw, plot_t *pl)
 	rd->papersize = 120;
 
 	rd->mk_config.delim = '.';
+	rd->mk_text.delim = rd->mk_config.delim;
+
 	strcpy(rd->mk_config.space, " \t");
 	strcpy(rd->mk_config.lend, "\r\n");
 
-	rd->mk_text.delim = rd->mk_config.delim;
 	strcpy(rd->mk_text.space, "; \t");
 	strcpy(rd->mk_text.lend, rd->mk_config.lend);
 
@@ -334,36 +379,36 @@ readCutFile(read_t *rd, char *tbuf, const char *file, int allowed)
 }
 
 #ifdef _WINDOWS
-void legacy_ACP_to_UTF8(char *us, const char *text, int n)
+void legacy_ACP_to_UTF8(char *utf, const char *text, int len)
 {
 	wchar_t			wbuf[READ_TOKEN_MAX * READ_COLUMN_MAX];
 
-	MultiByteToWideChar(CP_ACP, 0, text, -1, wbuf, sizeof(wbuf) / sizeof(wchar_t));
-	WideCharToMultiByte(CP_UTF8, 0, wbuf, -1, us, n, NULL, NULL);
+	MultiByteToWideChar(CP_ACP, 0, text, -1, wbuf, READ_TOKEN_MAX * READ_COLUMN_MAX);
+	WideCharToMultiByte(CP_UTF8, 0, wbuf, -1, utf, len, NULL, NULL);
 }
 
-void legacy_OEM_to_UTF8(char *us, const char *text, int n)
+void legacy_OEM_to_UTF8(char *utf, const char *text, int len)
 {
 	wchar_t			wbuf[READ_TOKEN_MAX * READ_COLUMN_MAX];
 
-	MultiByteToWideChar(CP_OEMCP, 0, text, -1, wbuf, sizeof(wbuf) / sizeof(wchar_t));
-	WideCharToMultiByte(CP_UTF8, 0, wbuf, -1, us, n, NULL, NULL);
+	MultiByteToWideChar(CP_OEMCP, 0, text, -1, wbuf, READ_TOKEN_MAX * READ_COLUMN_MAX);
+	WideCharToMultiByte(CP_UTF8, 0, wbuf, -1, utf, len, NULL, NULL);
 }
 
-void legacy_UTF8_to_ACP(char *text, const char *us, int n)
+void legacy_UTF8_to_ACP(char *text, const char *utf, int len)
 {
 	wchar_t			wbuf[READ_TOKEN_MAX * READ_COLUMN_MAX];
 
-	MultiByteToWideChar(CP_UTF8, 0, us, -1, wbuf, sizeof(wbuf) / sizeof(wchar_t));
-	WideCharToMultiByte(CP_ACP, 0, wbuf, -1, text, n, NULL, NULL);
+	MultiByteToWideChar(CP_UTF8, 0, utf, -1, wbuf, READ_TOKEN_MAX * READ_COLUMN_MAX);
+	WideCharToMultiByte(CP_ACP, 0, wbuf, -1, text, len, NULL, NULL);
 }
 
-void legacy_UTF8_to_OEM(char *text, const char *us, int n)
+void legacy_UTF8_to_OEM(char *text, const char *utf, int len)
 {
 	wchar_t			wbuf[READ_TOKEN_MAX * READ_COLUMN_MAX];
 
-	MultiByteToWideChar(CP_UTF8, 0, us, -1, wbuf, sizeof(wbuf) / sizeof(wchar_t));
-	WideCharToMultiByte(CP_OEMCP, 0, wbuf, -1, text, n, NULL, NULL);
+	MultiByteToWideChar(CP_UTF8, 0, utf, -1, wbuf, READ_TOKEN_MAX * READ_COLUMN_MAX);
+	WideCharToMultiByte(CP_OEMCP, 0, wbuf, -1, text, len, NULL, NULL);
 }
 
 static FILE *
@@ -433,13 +478,7 @@ legacy_TextTrim(read_t *rd, char *s)
 {
 	char		*eol;
 
-	while (*s != 0) {
-
-		if (strchr(" \t\'", *s) == NULL)
-			break;
-
-		s++;
-	}
+	s += strspn(s, " \t\'");
 
 	if (strlen(s) > 1) {
 
@@ -454,8 +493,7 @@ legacy_TextTrim(read_t *rd, char *s)
 	return s;
 }
 
-void legacy_ConfigGRM(read_t *rd, const char *path, const char *confile,
-		const char *file, int fromUI)
+void legacy_ConfigGRM(read_t *rd, const char *path, const char *confile, const char *file, int fromUI)
 {
 	FILE		*fd;
 
@@ -596,7 +634,7 @@ void legacy_ConfigGRM(read_t *rd, const char *path, const char *confile,
 
 				rd->page[pN].busy = 1;
 
-				strcpy(lbuf, legacy_TextTrim(rd, tbuf));
+				l_strcpy(lbuf, legacy_TextTrim(rd, tbuf), PLOT_STRING_MAX);
 				ptext = lbuf;
 
 				if (fromUI != 0) {
@@ -832,49 +870,49 @@ readCSVGetRow(read_t *rd, int dN, int label_N)
 
 				if (hint[N] == DATA_HINT_FLOAT) {
 
-					r = stod(&rd->mk_text, &val, s);
+					r = l_stod(&rd->mk_text, &val, s);
 
 					if (r != NULL) {
 
-						*row++ = (fval_t) val;
+						row[N] = (fval_t) val;
 					}
 					else {
-						*row++ = (fval_t) FP_NAN;
+						row[N] = (fval_t) FP_NAN;
 					}
 				}
 				else if (hint[N] == DATA_HINT_HEX) {
 
-					r = htoi(&rd->mk_text, &hex, s);
+					r = l_htoi(&rd->mk_text, &hex, s);
 
 					if (r != NULL) {
 
-						*row++ = (fval_t) hex;
+						row[N] = (fval_t) hex;
 					}
 					else {
-						*row++ = (fval_t) FP_NAN;
+						row[N] = (fval_t) FP_NAN;
 					}
 				}
 				else if (hint[N] == DATA_HINT_OCT) {
 
-					r = otoi(&rd->mk_text, &hex, s);
+					r = l_otoi(&rd->mk_text, &hex, s);
 
 					if (r != NULL) {
 
-						*row++ = (fval_t) hex;
+						row[N] = (fval_t) hex;
 					}
 					else {
-						*row++ = (fval_t) FP_NAN;
+						row[N] = (fval_t) FP_NAN;
 					}
 				}
 				else {
-					r = stod(&rd->mk_text, &val, s);
+					r = l_stod(&rd->mk_text, &val, s);
 
 					if (r != NULL) {
 
-						*row++ = (fval_t) val;
+						row[N] = (fval_t) val;
 					}
 					else {
-						r = htoi(&rd->mk_text, &hex, s);
+						r = l_htoi(&rd->mk_text, &hex, s);
 
 						if (r != NULL) {
 
@@ -883,10 +921,10 @@ readCSVGetRow(read_t *rd, int dN, int label_N)
 								hint[N] = DATA_HINT_HEX;
 							}
 
-							*row++ = (fval_t) hex;
+							row[N] = (fval_t) hex;
 						}
 						else {
-							*row++ = (fval_t) FP_NAN;
+							row[N] = (fval_t) FP_NAN;
 						}
 					}
 				}
@@ -903,36 +941,22 @@ readCSVGetRow(read_t *rd, int dN, int label_N)
 
 	if (N > label_N) {
 
-		fval_t		*end = row;
+		m = N - READ_TEXT_DEVIANT;
 
-		row = rd->data[dN].row;
+		while (N > label_N) {
 
-		m = 0;
+			N--;
 
-		while (row < end - m) {
-
-			if (fp_isfinite(*row)) {
-
-				/* nothing */
-			}
-			else if (	m < READ_TEXT_DEVIATE_MAX
-					&& N > label_N) {
-
-				N--;
-				m++;
-			}
-
-			*row = *(row + m);
-
-			row++;
+			if (N <= m)
+				break;
 		}
 	}
 	else {
-		m = N + READ_TEXT_DEVIATE_MAX;
+		m = N + READ_TEXT_DEVIANT;
 
 		while (N < label_N) {
 
-			*row++ = (fval_t) FP_NAN;
+			row[N] = (fval_t) FP_NAN;
 
 			N++;
 
@@ -1230,7 +1254,7 @@ void readOpenUnified(read_t *rd, int dN, int cN, int lN, const char *file, int f
 		rd->data[dN].format = fmt;
 		rd->data[dN].column_N = cN;
 
-		strcpy(rd->data[dN].file, file);
+		l_strcpy(rd->data[dN].file, file, READ_FILE_PATH_MAX);
 
 		rd->data[dN].fd = fd;
 		rd->data[dN].afd = async_open(fd, rd->preload, rd->chunk, rd->timeout);
@@ -1251,7 +1275,7 @@ void readOpenStub(read_t *rd, int dN, int cN, int lN, const char *file, int fmt)
 	rd->data[dN].format = fmt;
 	rd->data[dN].column_N = cN;
 
-	strcpy(rd->data[dN].file, file);
+	l_strcpy(rd->data[dN].file, file, READ_FILE_PATH_MAX);
 
 	if (fmt == FORMAT_STUB_DATA) {
 
@@ -1754,7 +1778,7 @@ configFuzzyLabel(read_t *rd, int dN, const char *fu)
 					break;
 				}
 				else {
-					Npe += next - label;
+					Npe += (int) (next - label);
 					label = utf8_go_next(next);
 				}
 			}
@@ -1835,7 +1859,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 					else {
 						failed = 0;
 
-						strcpy(rpa.file, tbuf);
+						l_strcpy(rpa.file, tbuf, READ_FILE_PATH_MAX);
 
 						rpa.path = pa->path;
 						rpa.fd = fd;
@@ -1859,7 +1883,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] > 0) {
@@ -1881,7 +1905,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
@@ -1923,7 +1947,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 							if (rc == 0) {
 
-								strcpy(rd->ttfname, tbuf);
+								l_strcpy(rd->ttfname, tbuf, READ_FILE_PATH_MAX);
 							}
 							else {
 								plotFontDefault(rd->pl, TTF_ID_ROBOTO_MONO_NORMAL,
@@ -1947,7 +1971,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					failed = 0;
@@ -1963,7 +1987,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					failed = 0;
@@ -1980,7 +2004,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] > (int) sizeof(rd->data[0].buf)) {
@@ -2002,7 +2026,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] > 0) {
@@ -2024,7 +2048,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0) {
@@ -2046,7 +2070,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0) {
@@ -2072,7 +2096,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 						failed = 0;
 
-						strcpy(rd->screenpath, tbuf);
+						l_strcpy(rd->screenpath, tbuf, READ_FILE_PATH_MAX);
 					}
 				}
 				while (0);
@@ -2084,12 +2108,12 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= GP_MIN_SIZE_X && argi[1] >= GP_MIN_SIZE_Y) {
@@ -2112,7 +2136,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= LANG_EN && argi[0] < LANG_END_OF_LIST) {
@@ -2134,7 +2158,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0 && argi[0] <= 2) {
@@ -2156,7 +2180,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0 && argi[0] < 3) {
@@ -2178,7 +2202,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0 && argi[0] <= 1) {
@@ -2200,7 +2224,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 1 && argi[0] <= 3) {
@@ -2222,7 +2246,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] > 0 && argi[0] < 1000) {
@@ -2246,7 +2270,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else {
 						argi[0] = configFuzzyLabel(rd, rd->bind_N, tbuf);
 
@@ -2276,7 +2300,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0) {
@@ -2298,7 +2322,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0) {
@@ -2320,7 +2344,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0) {
@@ -2342,7 +2366,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0 && argi[0] <= 1) {
@@ -2364,7 +2388,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stod(&rd->mk_config, &argd[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stod(&rd->mk_config, &argd[0], tbuf) != NULL) ;
 					else break;
 
 					if (argd[0] >= 0.) {
@@ -2386,7 +2410,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] > 0 && argi[0] < 100) {
@@ -2408,7 +2432,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] > 0 && argi[0] < 100) {
@@ -2430,7 +2454,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0 && argi[0] <= 1) {
@@ -2452,7 +2476,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 1 && argi[0] <= 16) {
@@ -2474,7 +2498,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0 && argi[0] <= 1) {
@@ -2516,8 +2540,8 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 						failed = 0;
 
-						strcpy(rd->mk_text.space, tbuf);
-						strcat(rd->mk_text.space, rd->mk_config.space);
+						l_strcpy(rd->mk_text.space, tbuf, READ_TOKEN_MAX);
+						l_strcat(rd->mk_text.space, rd->mk_config.space, READ_TOKEN_MAX);
 					}
 				}
 				while (0);
@@ -2529,7 +2553,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (rd->bind_N != -1) {
@@ -2563,7 +2587,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] < 0 || argi[0] >= PLOT_DATASET_MAX) {
@@ -2574,7 +2598,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
@@ -2624,7 +2648,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 						rc = configToken(rd, pa);
 
-						if (rc == 0 && stoi(&rd->mk_config, &argi[3], tbuf) != NULL) ;
+						if (rc == 0 && l_stoi(&rd->mk_config, &argi[3], tbuf) != NULL) ;
 						else break;
 
 						readOpenStub(rd, dN_remap, argi[3], argi[1], "", argi[2]);
@@ -2665,7 +2689,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 						rc = configToken(rd, pa);
 
-						if (rc == 0 && stoi(&rd->mk_config, &argi[3], tbuf) != NULL) ;
+						if (rc == 0 && l_stoi(&rd->mk_config, &argi[3], tbuf) != NULL) ;
 						else break;
 					}
 
@@ -2725,7 +2749,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0 && argi[0] < PLOT_DATASET_MAX) {
@@ -2760,7 +2784,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] < 0 || argi[0] >= PLOT_GROUP_MAX) {
@@ -2784,7 +2808,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 							break;
 						}
 
-						if (stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
+						if (l_stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
 						else {
 							argi[1] = configFuzzyLabel(rd, rd->bind_N, tbuf);
 
@@ -2817,7 +2841,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
@@ -2842,12 +2866,12 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
 					else break;
 
 					if (argi[1] < 1 || argi[1] > PLOT_MEDIAN_MAX) {
@@ -2863,13 +2887,13 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 					if (rc == 0) {
 
-						stoi(&rd->mk_config, &argi[2], tbuf);
+						l_stoi(&rd->mk_config, &argi[2], tbuf);
 
 						rc = configToken(rd, pa);
 
 						if (rc == 0) {
 
-							stoi(&rd->mk_config, &argi[3], tbuf);
+							l_stoi(&rd->mk_config, &argi[3], tbuf);
 						}
 					}
 
@@ -2893,17 +2917,17 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stod(&rd->mk_config, &argd[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stod(&rd->mk_config, &argd[0], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stod(&rd->mk_config, &argd[1], tbuf) != NULL) ;
+					if (rc == 0 && l_stod(&rd->mk_config, &argd[1], tbuf) != NULL) ;
 					else break;
 
 					if (argi[0] >= 0 && argi[0] < PLOT_GROUP_MAX) {
@@ -2979,7 +3003,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else {
 						argi[0] = configFuzzyLabel(rd, rd->bind_N, tbuf);
 
@@ -3016,7 +3040,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
@@ -3033,7 +3057,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 							failed = 0;
 
-							strcpy(rd->page[rd->page_N].ax[argi[0]].label, tbuf);
+							l_strcpy(rd->page[rd->page_N].ax[argi[0]].label, tbuf, PLOT_STRING_MAX);
 						}
 						else {
 							sprintf(msg_tbuf, "axis number %i is out of range", argi[0]);
@@ -3049,22 +3073,22 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stod(&rd->mk_config, &argd[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stod(&rd->mk_config, &argd[0], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stod(&rd->mk_config, &argd[1], tbuf) != NULL) ;
+					if (rc == 0 && l_stod(&rd->mk_config, &argd[1], tbuf) != NULL) ;
 					else break;
 
 					if (rd->page_N < 0) {
@@ -3096,7 +3120,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else {
 						argi[0] = configFuzzyLabel(rd, rd->bind_N, tbuf);
 
@@ -3109,7 +3133,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
 					else {
 						argi[1] = configFuzzyLabel(rd, rd->bind_N, tbuf);
 
@@ -3162,7 +3186,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 							rd->page[rd->page_N].fig[rd->figure_N].aX = 0;
 							rd->page[rd->page_N].fig[rd->figure_N].aY = 1;
 
-							strcpy(rd->page[rd->page_N].fig[rd->figure_N].label, tbuf);
+							l_strcpy(rd->page[rd->page_N].fig[rd->figure_N].label, tbuf, PLOT_STRING_MAX);
 						}
 						else {
 							sprintf(msg_tbuf, "too many figures on page %i", rd->page_N);
@@ -3178,12 +3202,12 @@ configParseFSM(read_t *rd, parse_t *pa)
 				do {
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[0], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
 					else break;
 
 					if (rd->figure_N < 0) {
@@ -3216,12 +3240,12 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stod(&rd->mk_config, &argd[0], tbuf) != NULL) ;
+					if (rc == 0 && l_stod(&rd->mk_config, &argd[0], tbuf) != NULL) ;
 					else break;
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stod(&rd->mk_config, &argd[1], tbuf) != NULL) ;
+					if (rc == 0 && l_stod(&rd->mk_config, &argd[1], tbuf) != NULL) ;
 					else break;
 
 					if (rd->figure_N < 0) {
@@ -3313,7 +3337,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 							rc = configToken(rd, pa);
 
-							if (rc == 0 && stoi(&rd->mk_config, &argi[2], tbuf) != NULL) ;
+							if (rc == 0 && l_stoi(&rd->mk_config, &argi[2], tbuf) != NULL) ;
 							else break;
 
 							if (argi[2] >= 0 && argi[2] < PLOT_DATASET_MAX) {
@@ -3335,7 +3359,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 							rc = configToken(rd, pa);
 
-							if (rc == 0 && stoi(&rd->mk_config, &argi[2], tbuf) != NULL) ;
+							if (rc == 0 && l_stoi(&rd->mk_config, &argi[2], tbuf) != NULL) ;
 							else {
 								argi[2] = configFuzzyLabel(rd, dN_remap, tbuf);
 
@@ -3354,7 +3378,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 							rc = configToken(rd, pa);
 
-							if (rc == 0 && stoi(&rd->mk_config, &argi[3], tbuf) != NULL) ;
+							if (rc == 0 && l_stoi(&rd->mk_config, &argi[3], tbuf) != NULL) ;
 							else {
 								argi[3] = configFuzzyLabel(rd, dN_remap, tbuf);
 
@@ -3374,7 +3398,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 							resample = 1;
 						}
 						else {
-							if (stoi(&rd->mk_config, &argi[2], tbuf) != NULL) ;
+							if (l_stoi(&rd->mk_config, &argi[2], tbuf) != NULL) ;
 							else {
 								argi[2] = configFuzzyLabel(rd, rd->bind_N, tbuf);
 
@@ -3481,14 +3505,14 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 							rc = configToken(rd, pa);
 
-							if (rc == 0 && stoi(&rd->mk_config, &argi[2], tbuf) != NULL) ;
+							if (rc == 0 && l_stoi(&rd->mk_config, &argi[2], tbuf) != NULL) ;
 							else break;
 
 							rc = configToken(rd, pa);
 
 							if (rc != 0) {
 
-								if (stoi(&rd->mk_config, &argi[3], tbuf) != NULL) ;
+								if (l_stoi(&rd->mk_config, &argi[3], tbuf) != NULL) ;
 								else break;
 							}
 							else {
@@ -3501,7 +3525,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 							rc = configToken(rd, pa);
 
-							if (rc == 0 && stod(&rd->mk_config, &argd[0], tbuf) != NULL) ;
+							if (rc == 0 && l_stod(&rd->mk_config, &argd[0], tbuf) != NULL) ;
 							else break;
 						}
 						else if (strcmp(tbuf, "med") == 0) {
@@ -3510,7 +3534,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 							rc = configToken(rd, pa);
 
-							if (rc == 0 && stoi(&rd->mk_config, &argi[2], tbuf) != NULL) ;
+							if (rc == 0 && l_stoi(&rd->mk_config, &argi[2], tbuf) != NULL) ;
 							else break;
 
 							if (argi[2] < 3 || argi[2] > PLOT_MEDIAN_MAX) {
@@ -3525,7 +3549,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 							rc = configToken(rd, pa);
 
-							if (rc == 0 && stoi(&rd->mk_config, &argi[2], tbuf) != NULL) ;
+							if (rc == 0 && l_stoi(&rd->mk_config, &argi[2], tbuf) != NULL) ;
 							else {
 								argi[2] = configFuzzyLabel(rd, rd->bind_N, tbuf);
 
@@ -3544,7 +3568,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 							rc = configToken(rd, pa);
 
-							if (rc == 0 && stoi(&rd->mk_config, &argi[3], tbuf) != NULL) ;
+							if (rc == 0 && l_stoi(&rd->mk_config, &argi[3], tbuf) != NULL) ;
 							else break;
 						}
 						else {
@@ -3652,7 +3676,7 @@ configParseFSM(read_t *rd, parse_t *pa)
 
 					rc = configToken(rd, pa);
 
-					if (rc == 0 && stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
+					if (rc == 0 && l_stoi(&rd->mk_config, &argi[1], tbuf) != NULL) ;
 					else break;
 
 					if (argi[1] >= 0 && argi[1] <= 16) {
@@ -3772,8 +3796,8 @@ void readConfigGP(read_t *rd, const char *file, int fromUI)
 			return ;
 		}
 
-		strcpy(pa.file, file);
-		strcpy(lpath, file);
+		l_strcpy(pa.file, file, READ_FILE_PATH_MAX);
+		l_strcpy(lpath, file, READ_FILE_PATH_MAX);
 
 		pa.path = readDirName(lpath);
 		pa.fd = fd;
@@ -3901,14 +3925,14 @@ void readMakePage(read_t *rd, int dN, int cX, int fromUI)
 		if (cX >= 0) {
 
 			readGetUnit(tbuf, rd->data[dN].label[cX], 20);
-			strcpy(rd->page[pN].ax[0].label, tbuf);
+			l_strcpy(rd->page[pN].ax[0].label, tbuf, PLOT_STRING_MAX);
 		}
 		else {
 			rd->page[pN].ax[0].label[0] = 0;
 		}
 
 		readGetUnit(tbuf, rd->data[dN].label[N], 20);
-		strcpy(rd->page[pN].ax[1].label, tbuf);
+		l_strcpy(rd->page[pN].ax[1].label, tbuf, PLOT_STRING_MAX);
 	}
 
 	if (fromUI == 0) {
@@ -4115,7 +4139,7 @@ void readSetTimeColumn(read_t *rd, int dN, int cX)
 				if (cX >= 0) {
 
 					readGetUnit(tbuf, rd->data[dN].label[cX], 20);
-					strcpy(rd->page[pN].ax[0].label, tbuf);
+					l_strcpy(rd->page[pN].ax[0].label, tbuf, PLOT_STRING_MAX);
 				}
 				else {
 					rd->page[pN].ax[0].label[0] = 0;

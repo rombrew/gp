@@ -143,7 +143,7 @@ struct gp_context {
 
 	struct dirent_stat	sb;
 
-	char		cwd[READ_FILE_PATH_MAX];
+	char		cwd[DIRENT_PATH_MAX];
 
 	int		cwd_exist;
 	int		cwd_return;
@@ -243,7 +243,7 @@ gpFileGetPath(gpcon_t *gp)
 	if (home != NULL) {
 
 		legacy_ACP_to_UTF8(gp->rcfile, home, READ_FILE_PATH_MAX);
-		strcat(gp->rcfile, "/_" GP_CONFIG_FILE);
+		l_strcat(gp->rcfile, "/_" GP_CONFIG_FILE, READ_FILE_PATH_MAX);
 	}
 #else /* _WINDOWS */
 
@@ -251,8 +251,8 @@ gpFileGetPath(gpcon_t *gp)
 
 	if (home != NULL) {
 
-		strcpy(gp->rcfile, home);
-		strcat(gp->rcfile, "/." GP_CONFIG_FILE);
+		l_strcpy(gp->rcfile, home, READ_FILE_PATH_MAX);
+		l_strcat(gp->rcfile, "/." GP_CONFIG_FILE, READ_FILE_PATH_MAX);
 	}
 #endif
 }
@@ -376,6 +376,7 @@ gpWriteFile(gpcon_t *gp)
 #ifdef _WINDOWS
 		fprintf(fd, "legacy_label %i\n", rd->legacy_label);
 		fprintf(fd, "legacy_console %i\n", rd->legacy_console);
+
 #endif /* _WINDOWS */
 
 		fclose(fd);
@@ -655,7 +656,7 @@ static void
 legacy_FileOpenBAT(gpcon_t *gp, const char *file, int fromUI)
 {
 	FILE		*fd;
-	char		*s, *path, *argv[2];
+	char		*pbuf, *grm, *path, *confile, *binfile;
 	int		line_N = 0;
 
 	fd = unified_fopen(file, "r");
@@ -665,25 +666,33 @@ legacy_FileOpenBAT(gpcon_t *gp, const char *file, int fromUI)
 		ERROR("fopen(\"%s\"): %s\n", file, strerror(errno));
 	}
 	else {
-		do {
-			if ((s = fgets(gp->sbuf[0], sizeof(gp->sbuf[0]), fd)) == NULL)
-				break;
+		while ((pbuf = fgets(gp->sbuf[0], sizeof(gp->sbuf[0]), fd)) != NULL) {
 
-			s = strtok(s, " \t");
+			do {
+				grm = l_strsep(&pbuf, " \t");
 
-			if (s != NULL && (	   strstr(s, "grm") != NULL
-						|| strstr(s, "GRM") != NULL)) {
+			} while (*grm == 0 && *pbuf != 0);
 
-				if ((argv[0] = strtok(NULL, " \t")) != NULL) {
+			if (*grm != 0 && (	   strcmp(grm, "grm") == 0
+						|| strcmp(grm, "GRM") == 0)) {
 
-					if ((argv[1] = strtok(NULL, " \t\r\n")) != NULL) {
+				do {
+					confile = l_strsep(&pbuf, " \t");
 
-						strcpy(gp->sbuf[1], file);
-						path = legacy_DirName(gp->sbuf[1]);
+				} while (*confile == 0 && *pbuf != 0);
 
-						legacy_ConfigGRM(gp->rd, path, argv[0], argv[1], fromUI);
-						break;
-					}
+				do {
+					binfile = l_strsep(&pbuf, " \t\r\n");
+
+				} while (*binfile == 0 && *pbuf != 0);
+
+				if (*confile != 0 && *binfile != 0) {
+
+					l_strcpy(gp->sbuf[1], file, READ_FILE_PATH_MAX);
+					path = legacy_DirName(gp->sbuf[1]);
+
+					legacy_ConfigGRM(gp->rd, path, confile, binfile, fromUI);
+					break;
 				}
 			}
 
@@ -692,7 +701,6 @@ legacy_FileOpenBAT(gpcon_t *gp, const char *file, int fromUI)
 			if (line_N >= 10)
 				break;
 		}
-		while (1);
 
 		fclose(fd);
 	}
@@ -906,7 +914,7 @@ gpDirWalk(gpcon_t *gp, int dir_N, int revert)
 						*eol = 0;
 				}
 
-				strcat(gp->cwd, file);
+				l_strcat(gp->cwd, file, DIRENT_PATH_MAX);
 			}
 		}
 		else {
@@ -929,7 +937,7 @@ gpDirWalk(gpcon_t *gp, int dir_N, int revert)
 					*eol = 0;
 			}
 
-			strcat(gp->cwd, file);
+			l_strcat(gp->cwd, file, DIRENT_PATH_MAX);
 
 			walk = 1;
 		}
@@ -999,19 +1007,19 @@ gpMenuInsertColumn(gpcon_t *gp, int dN, int cN)
 	switch (rd->data[dN].hint[cN]) {
 
 		case DATA_HINT_FLOAT:
-			strcat(gp->sbuf[0], " (DEC)");
+			l_strcat(gp->sbuf[0], " (DEC)", READ_FILE_PATH_MAX);
 			break;
 
 		case DATA_HINT_HEX:
-			strcat(gp->sbuf[0], " (HEX)");
+			l_strcat(gp->sbuf[0], " (HEX)", READ_FILE_PATH_MAX);
 			break;
 
 		case DATA_HINT_OCT:
-			strcat(gp->sbuf[0], " (OCT)");
+			l_strcat(gp->sbuf[0], " (OCT)", READ_FILE_PATH_MAX);
 			break;
 
 		default:
-			strcat(gp->sbuf[0], "      ");
+			l_strcat(gp->sbuf[0], "      ", READ_FILE_PATH_MAX);
 			break;
 	}
 }
@@ -1257,8 +1265,8 @@ gpMakeDatasetMenu(gpcon_t *gp)
 				gpTextFloat(pl, gp->sbuf[3], pl->group[gN].scale);
 				gpTextFloat(pl, gp->sbuf[0], pl->group[gN].offset);
 
-				strcat(gp->sbuf[3], " ");
-				strcat(gp->sbuf[3], gp->sbuf[0]);
+				l_strcat(gp->sbuf[3], " ", READ_FILE_PATH_MAX);
+				l_strcat(gp->sbuf[3], gp->sbuf[0], READ_FILE_PATH_MAX);
 			}
 		}
 	}
@@ -1351,13 +1359,12 @@ gpMakeConfigurationMenu(gpcon_t *gp)
 			while (		eol != gp->sbuf[0]
 					&& strchr(rd->mk_config.lend, *eol) != 0) {
 
-				*eol = 0;
-				--eol;
+				*eol-- = 0;
 			}
 
 			if (strlen(gp->sbuf[0]) != 0) {
 
-				strcpy(gp->d_names[line_N], gp->sbuf[0]);
+				l_strcpy(gp->d_names[line_N], gp->sbuf[0], PLOT_STRING_MAX);
 				sprintf(gp->sbuf[1], " %s", gp->sbuf[0]);
 
 				strcpy(la, gp->sbuf[1]);
@@ -1465,8 +1472,8 @@ gpMakeResampleMenu(gpcon_t *gp)
 	gpTextFloat(pl, gp->sbuf[2], gp->resample_range[0]);
 	gpTextFloat(pl, gp->sbuf[1], gp->resample_range[1]);
 
-	strcat(gp->sbuf[2], " ");
-	strcat(gp->sbuf[2], gp->sbuf[1]);
+	l_strcat(gp->sbuf[2], " ", READ_FILE_PATH_MAX);
+	l_strcat(gp->sbuf[2], gp->sbuf[1], READ_FILE_PATH_MAX);
 
 	sprintf(gp->sbuf[0], gp->la->resample_menu[2], gp->sbuf[2]);
 	strcpy(la, gp->sbuf[0]);
@@ -2146,8 +2153,8 @@ gpMenuHandle(gpcon_t *gp, int menu_N, int item_N)
 						gpTextFloat(pl, gp->sbuf[0], pl->group[gN].scale);
 						gpTextFloat(pl, gp->sbuf[3], pl->group[gN].offset);
 
-						strcat(gp->sbuf[0], " ");
-						strcat(gp->sbuf[0], gp->sbuf[3]);
+						l_strcat(gp->sbuf[0], " ", READ_FILE_PATH_MAX);
+						l_strcat(gp->sbuf[0], gp->sbuf[3], READ_FILE_PATH_MAX);
 
 						gp->grp_N = gN;
 
@@ -2521,8 +2528,8 @@ gpMenuHandle(gpcon_t *gp, int menu_N, int item_N)
 				gpTextFloat(pl, gp->sbuf[0], pl->axis[gp->ax_N].scale);
 				gpTextFloat(pl, gp->sbuf[3], pl->axis[gp->ax_N].offset);
 
-				strcat(gp->sbuf[0], " ");
-				strcat(gp->sbuf[0], gp->sbuf[3]);
+				l_strcat(gp->sbuf[0], " ", READ_FILE_PATH_MAX);
+				l_strcat(gp->sbuf[0], gp->sbuf[3], READ_FILE_PATH_MAX);
 
 				editRaise(ed, 4, gp->la->scale_offset_edit,
 						gp->sbuf[0], mu->box_X, mu->box_Y);
@@ -3153,15 +3160,15 @@ gpEditHandle(gpcon_t *gp, int edit_N, const char *text)
 
 	if (edit_N == 1) {
 
-		strcpy(rd->page[rd->page_N].title, text);
+		l_strcpy(rd->page[rd->page_N].title, text, PLOT_STRING_MAX);
 	}
 	else if (edit_N == 2) {
 
-		strcpy(pl->figure[gp->fig_N].label, text);
+		l_strcpy(pl->figure[gp->fig_N].label, text, PLOT_STRING_MAX);
 	}
 	else if (edit_N == 3) {
 
-		strcpy(pl->axis[gp->ax_N].label, text);
+		l_strcpy(pl->axis[gp->ax_N].label, text, PLOT_STRING_MAX);
 	}
 	else if (edit_N == 4) {
 
@@ -3213,7 +3220,7 @@ gpEditHandle(gpcon_t *gp, int edit_N, const char *text)
 		const char	*ft;
 		int		len;
 
-		strcpy(gp->tempfile, text);
+		l_strcpy(gp->tempfile, text, READ_FILE_PATH_MAX);
 
 		ft = gp->tempfile;
 
@@ -3262,7 +3269,7 @@ gpEditHandle(gpcon_t *gp, int edit_N, const char *text)
 	}
 	else if (edit_N == 9) {
 
-		strcpy(gp->cwd, text);
+		l_strcpy(gp->cwd, text, DIRENT_PATH_MAX);
 
 		gpMakeDirMenu(gp);
 
@@ -3280,7 +3287,7 @@ gpEditHandle(gpcon_t *gp, int edit_N, const char *text)
 		langFill(la, rd->language);
 		schemeFill(sch, rd->colorscheme);
 
-		strcpy(gp->d_names[gp->line_N], text);
+		l_strcpy(gp->d_names[gp->line_N], text, PLOT_STRING_MAX);
 
 		gpWriteNewConfiguration(gp);
 		gpMakeConfigurationMenu(gp);
@@ -5234,7 +5241,7 @@ void gp_SavePNG(gpcon_t *gp, const char *file)
 
 	if (file != gp->tempfile) {
 
-		strcpy(gp->tempfile, file);
+		l_strcpy(gp->tempfile, file, READ_FILE_PATH_MAX);
 	}
 
 	do {
@@ -5264,7 +5271,7 @@ void gp_SaveSVG(gpcon_t *gp, const char *file)
 
 	if (file != gp->tempfile) {
 
-		strcpy(gp->tempfile, file);
+		l_strcpy(gp->tempfile, file, READ_FILE_PATH_MAX);
 	}
 
 	do {
@@ -5365,7 +5372,7 @@ gpGetCMD(gpcon_t *gp, int argn, char *argv[])
 					op = argv[++n];
 				}
 
-				if (stoi(&rd->mk_config, &argi, op) != NULL) {
+				if (l_stoi(&rd->mk_config, &argi, op) != NULL) {
 
 					if (argi > 0) {
 
@@ -5387,7 +5394,7 @@ gpGetCMD(gpcon_t *gp, int argn, char *argv[])
 					op = argv[++n];
 				}
 
-				if (stoi(&rd->mk_config, &argi, op) != NULL) {
+				if (l_stoi(&rd->mk_config, &argi, op) != NULL) {
 
 					if (argi >= 0) {
 
@@ -5409,7 +5416,7 @@ gpGetCMD(gpcon_t *gp, int argn, char *argv[])
 					op = argv[++n];
 				}
 
-				if (stoi(&rd->mk_config, &argi, op) != NULL) {
+				if (l_stoi(&rd->mk_config, &argi, op) != NULL) {
 
 					if (argi >= 0) {
 
@@ -5431,7 +5438,7 @@ gpGetCMD(gpcon_t *gp, int argn, char *argv[])
 					op = argv[++n];
 				}
 
-				if (stoi(&rd->mk_config, &argi, op) != NULL) {
+				if (l_stoi(&rd->mk_config, &argi, op) != NULL) {
 
 					if (argi >= -1 && argi < READ_COLUMN_MAX) {
 
@@ -5453,7 +5460,7 @@ gpGetCMD(gpcon_t *gp, int argn, char *argv[])
 					op = argv[++n];
 				}
 
-				if (stoi(&rd->mk_config, &argi, op) != NULL) {
+				if (l_stoi(&rd->mk_config, &argi, op) != NULL) {
 
 					if (argi >= 0 && argi <= 2) {
 
@@ -5497,7 +5504,7 @@ gpGetCMD(gpcon_t *gp, int argn, char *argv[])
 					op = argv[++n];
 				}
 
-				if (stoi(&rd->mk_config, &argi, op) != NULL) {
+				if (l_stoi(&rd->mk_config, &argi, op) != NULL) {
 
 					if (argi >= 1 && argi < rd->page_MAX) {
 
@@ -5535,7 +5542,7 @@ gpGetCMD(gpcon_t *gp, int argn, char *argv[])
 					op = argv[++n];
 				}
 
-				if (stoi(&rd->mk_config, &argi, op) != NULL) {
+				if (l_stoi(&rd->mk_config, &argi, op) != NULL) {
 
 					if (argi < 0 || argi >= PLOT_AXES_MAX)
 						goto gpGetCMD_END;
@@ -5544,13 +5551,13 @@ gpGetCMD(gpcon_t *gp, int argn, char *argv[])
 				if (n + 1 >= argn)
 					goto gpGetCMD_END;
 
-				if (stod(&rd->mk_config, &fmin, argv[++n]) == NULL)
+				if (l_stod(&rd->mk_config, &fmin, argv[++n]) == NULL)
 					goto gpGetCMD_END;
 
 				if (n + 1 >= argn)
 					goto gpGetCMD_END;
 
-				if (stod(&rd->mk_config, &fmax, argv[++n]) == NULL)
+				if (l_stod(&rd->mk_config, &fmax, argv[++n]) == NULL)
 					goto gpGetCMD_END;
 
 				if (fmin < fmax) {
@@ -5591,7 +5598,7 @@ gpGetCMD(gpcon_t *gp, int argn, char *argv[])
 #ifdef _WINDOWS
 					legacy_ACP_to_UTF8(gp->tempfile, argv[n], READ_FILE_PATH_MAX);
 #else /* _WINDOWS */
-					strcpy(gp->tempfile, argv[n]);
+					l_strcpy(gp->tempfile, argv[n], READ_FILE_PATH_MAX);
 #endif
 
 					failed = 0;
@@ -5659,7 +5666,7 @@ gpGetCMD_END:
 #ifdef _WINDOWS
 			legacy_ACP_to_UTF8(gp->tempfile, argv[n], READ_FILE_PATH_MAX);
 #else /* _WINDOWS */
-			strcpy(gp->tempfile, argv[n]);
+			l_strcpy(gp->tempfile, argv[n], READ_FILE_PATH_MAX);
 #endif
 			gpUnifiedFileOpen(gp, gp->tempfile, 0);
 		}

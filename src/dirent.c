@@ -198,6 +198,9 @@ struct dirent_priv {
 	struct stat		sb;
 };
 
+char *l_strcpy(char *d, const char *s, int l);
+char *l_strcat(char *d, const char *s, int l);
+
 int dirent_open(struct dirent_stat *sb, const char *path)
 {
 	struct dirent_priv	*p;
@@ -217,7 +220,7 @@ int dirent_open(struct dirent_stat *sb, const char *path)
 	if (p->dir == NULL)
 		return ENT_ERROR_UNKNOWN;
 
-	strcpy(p->path, path);
+	l_strcpy(p->path, path, DIRENT_PATH_MAX);
 	p->len = strlen(p->path);
 
 	return ENT_OK;
@@ -252,8 +255,8 @@ int dirent_read(struct dirent_stat *sb)
 
 	p->path[p->len] = 0;
 
-	strcat(p->path, DIRSEP);
-	strcat(p->path, en->d_name);
+	l_strcat(p->path, DIRSEP, DIRENT_PATH_MAX);
+	l_strcat(p->path, en->d_name, DIRENT_PATH_MAX);
 
 	if (stat(p->path, &p->sb) == 0) {
 
@@ -273,7 +276,7 @@ int dirent_read(struct dirent_stat *sb)
 				loc->tm_year + 1900, loc->tm_mon + 1, loc->tm_mday,
 				loc->tm_hour, loc->tm_min);
 
-		strcpy(sb->name, en->d_name);
+		l_strcpy(sb->name, en->d_name, DIRENT_PATH_MAX);
 
 		return ENT_OK;
 	}

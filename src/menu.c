@@ -523,7 +523,7 @@ void menuEventText(menu_t *mu, const char *tx)
 	TTF_SizeUTF8(mu->font, mu->fuzzy, &bX, &bY);
 	bX += mu->layout_height;
 
-	if (strlen(mu->fuzzy) < MENU_FUZZY_SIZE - 7
+	if (strlen(mu->fuzzy) + strlen(tx) < MENU_FUZZY_SIZE - 1
 			&& bX < mu->size_X) {
 
 		strcat(mu->fuzzy, tx);
@@ -533,7 +533,7 @@ void menuEventText(menu_t *mu, const char *tx)
 
 void menuDraw(menu_t *mu, SDL_Surface *surface)
 {
-	char			sbuf[MENU_STRING_MAX + 1];
+	char			tbuf[MENU_STRING_MAX];
 	const char		*text, *fu, *list = mu->list;
 
 	int			light[MENU_FUZZY_SIZE * 2], N_fu;
@@ -682,10 +682,9 @@ void menuDraw(menu_t *mu, SDL_Surface *surface)
 					}
 					else if (N_conv == mu->mark[hN].N) {
 
-						strcpy(sbuf, list);
-						sprintf(sbuf, list, mu->mark[hN].subs);
+						sprintf(tbuf, list, mu->mark[hN].subs);
 
-						text = sbuf;
+						text = tbuf;
 					}
 				}
 

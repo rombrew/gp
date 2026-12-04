@@ -3003,7 +3003,7 @@ void plotAxisLabel(plot_t *pl, int aN, const char *label)
 
 	if (label[0] != 0) {
 
-		strcpy(pl->axis[aN].label, label);
+		l_strcpy(pl->axis[aN].label, label, PLOT_STRING_MAX);
 
 		pl->axis[aN].compact = (strlen(pl->axis[aN].label) >= 4) ? 0 : 1;
 	}
@@ -4064,7 +4064,7 @@ void plotFigureAdd(plot_t *pl, int fN, int dN, int nX, int nY, int aX, int aY, c
 		plotAxisLabel(pl, aY, pl->group[gN].label);
 	}
 
-	strcpy(pl->figure[fN].label, label);
+	l_strcpy(pl->figure[fN].label, label, PLOT_STRING_MAX);
 
 	pl->on_X = (pl->on_X < 0) ? aX : pl->on_X;
 	pl->on_Y = (pl->on_Y < 0) ? aY : pl->on_Y;
@@ -4094,7 +4094,7 @@ plotDataBoxTextFmt(plot_t *pl, int fN, double val)
 	}
 
 	sprintf(tbuf, tfmt, val);
-	strcat(pl->data_box_text[fN], tbuf);
+	l_strcat(pl->data_box_text[fN], tbuf, PLOT_STRING_MAX);
 }
 
 static void
@@ -4103,7 +4103,7 @@ plotDataBoxTextHex(plot_t *pl, int fN, double val)
 	char		tbuf[PLOT_STRING_MAX];
 
 	sprintf(tbuf, " 0x%08lX", (unsigned long) val);
-	strcat(pl->data_box_text[fN], tbuf);
+	l_strcat(pl->data_box_text[fN], tbuf, PLOT_STRING_MAX);
 }
 
 static int
@@ -5494,7 +5494,7 @@ void plotFigureSubtractDemux(plot_t *pl, int fN, int opSUB, int N)
 					char		labelbuf[PLOT_STRING_MAX], *label;
 
 					label = strchr(pl->figure[fN_dem].label, ' ');
-					label = (*label != 0) ? label + 1 : label;
+					label = (label != NULL) ? label + 1 : pl->figure[fN_dem].label;
 
 					strcpy(labelbuf, label);
 
@@ -5562,7 +5562,7 @@ void plotFigureSubtractClean(plot_t *pl, int fN, int opSUB)
 					char		labelbuf[PLOT_STRING_MAX], *label;
 
 					label = strchr(pl->figure[fN_dem].label, ' ');
-					label = (*label != 0) ? label + 1 : label;
+					label = (label != NULL) ? label + 1 : pl->figure[fN_dem].label;
 
 					strcpy(labelbuf, label);
 					strcpy(pl->figure[fN_dem].label, labelbuf);
@@ -6145,6 +6145,8 @@ int plotFigureExportCSV(plot_t *pl, const char *file)
 			return -1;
 		}
 
+		setvbuf(fd_csv, NULL, _IOFBF, 1048576);
+
 		for (N = 0; N < len_N; ++N) {
 
 			fN = list_fN[N];
@@ -6447,7 +6449,7 @@ void plotGroupLabel(plot_t *pl, int gN, const char *label)
 
 	if (label[0] != 0) {
 
-		strcpy(pl->group[gN].label, label);
+		l_strcpy(pl->group[gN].label, label, PLOT_STRING_MAX);
 	}
 }
 
@@ -6681,10 +6683,10 @@ void plotSliceTrack(plot_t *pl, int cur_X, int cur_Y)
 				fval_X = pl->figure[fN].slice_base_X;
 				fval_Y = pl->figure[fN].slice_base_Y;
 
-				strcat(pl->data_box_text[fN], " \xCE\x94");
+				l_strcat(pl->data_box_text[fN], " \xCE\x94", PLOT_STRING_MAX);
 				plotDataBoxTextFmt(pl, fN, pl->figure[fN].slice_X - fval_X);
 
-				strcat(pl->data_box_text[fN], "\xCE\x94");
+				l_strcat(pl->data_box_text[fN], "\xCE\x94", PLOT_STRING_MAX);
 				plotDataBoxTextFmt(pl, fN, pl->figure[fN].slice_Y - fval_Y);
 			}
 			else {
@@ -7015,10 +7017,10 @@ void plotPickTrack(plot_t *pl, int cur_X, int cur_Y)
 				fval_X = pl->figure[fN].slice_base_X;
 				fval_Y = pl->figure[fN].slice_base_Y;
 
-				strcat(pl->data_box_text[fN], " \xCE\x94");
+				l_strcat(pl->data_box_text[fN], " \xCE\x94", PLOT_STRING_MAX);
 				plotDataBoxTextFmt(pl, fN, pl->figure[fN].slice_X - fval_X);
 
-				strcat(pl->data_box_text[fN], "\xCE\x94");
+				l_strcat(pl->data_box_text[fN], "\xCE\x94", PLOT_STRING_MAX);
 				plotDataBoxTextFmt(pl, fN, pl->figure[fN].slice_Y - fval_Y);
 			}
 			else {
@@ -8753,8 +8755,8 @@ void plotDataBoxCopyClipboard(plot_t *pl)
 
 			if (pl->data_box_text[N][0] != 0) {
 
-				strcat(pl->data_box_clipboard, pl->data_box_text[N]);
-				strcat(pl->data_box_clipboard, "\r\n");
+				l_strcat(pl->data_box_clipboard, pl->data_box_text[N], PLOT_DATA_BOX_MAX * PLOT_STRING_MAX);
+				l_strcat(pl->data_box_clipboard, "\r\n", PLOT_DATA_BOX_MAX * PLOT_STRING_MAX);
 			}
 		}
 

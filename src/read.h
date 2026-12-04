@@ -31,10 +31,10 @@
 #define READ_PAGE_MAX		4000
 #define READ_COLUMN_MAX		2000
 #define READ_TOKEN_MAX		80
-#define READ_FILE_PATH_MAX	800
+#define READ_FILE_PATH_MAX	4096
 #define READ_TEXT_SCAN_MAX	9
 #define READ_TEXT_HEAD_MAX	3
-#define READ_TEXT_DEVIATE_MAX	2
+#define READ_TEXT_DEVIANT	1
 #define READ_SUBTRACT_MAX	4
 
 #define GP_MIN_SIZE_X		640
@@ -210,10 +210,14 @@ typedef struct {
 }
 read_t;
 
-char *stoi(const markup_t *mk, int *x, char *s);
-char *htoi(const markup_t *mk, int *x, char *s);
-char *otoi(const markup_t *mk, int *x, char *s);
-char *stod(const markup_t *mk, double *x, char *s);
+char *l_stoi(const markup_t *mk, int *x, char *s);
+char *l_htoi(const markup_t *mk, int *x, char *s);
+char *l_otoi(const markup_t *mk, int *x, char *s);
+char *l_stod(const markup_t *mk, double *x, char *s);
+
+char *l_strcpy(char *d, const char *s, int len);
+char *l_strcat(char *d, const char *s, int len);
+char *l_strsep(char **gp, const char *sep);
 
 read_t *readAlloc(draw_t *dw, plot_t *pl);
 void readClean(read_t *rd);
